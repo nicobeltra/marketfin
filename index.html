@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OFM Marketplace — Command Center</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #C9A84C; --gold-light: #E8C96A; --gold-dim: #8B6914;
+    --gold-glow: rgba(201,168,76,0.15); --black: #080808; --surface: #0F0F0F;
+    --surface2: #161616; --surface3: #1E1E1E; --surface4: #252525;
+    --border: rgba(201,168,76,0.2); --border-bright: rgba(201,168,76,0.5);
+    --text: #F0EAD6; --text-muted: #7A7060; --text-dim: #4A4438;
+    --red: #C0392B; --green: #27AE60; --blue: #2980B9; --orange: #E67E22;
+    --radius: 4px; --radius-lg: 8px;
+    --font-display: 'Cormorant Garamond', serif; --font-body: 'Montserrat', sans-serif;
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--black); color:var(--text); font-family:var(--font-body); font-size:13px; min-height:100vh; overflow-x:hidden; }
+  ::-webkit-scrollbar { width:4px; height:4px; }
+  ::-webkit-scrollbar-track { background:var(--surface); }
+  ::-webkit-scrollbar-thumb { background:var(--gold-dim); border-radius:2px; }
+  .app { display:flex; height:100vh; overflow:hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width:220px; min-width:220px; background:var(--surface); border-right:1px solid var(--border); display:flex; flex-direction:column; overflow-y:auto; }
+  .sidebar-logo { padding:28px 20px 24px; border-bottom:1px solid var(--border); }
+  .sidebar-logo h1 { font-family:var(--font-display); font-size:22px; font-weight:600; color:var(--gold); letter-spacing:2px; line-height:1; }
+  .sidebar-logo span { font-family:var(--font-body); font-size:9px; letter-spacing:4px; color:var(--text-muted); text-transform:uppercase; display:block; margin-top:4px; }
+  .sidebar-section { padding:16px 0 8px; }
+  .sidebar-section-label { font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--text-dim); padding:0 20px 8px; }
+  .nav-item { display:flex; align-items:center; gap:10px; padding:9px 20px; cursor:pointer; transition:all 0.2s; color:var(--text-muted); font-size:12px; font-weight:500; letter-spacing:0.5px; position:relative; }
+  .nav-item:hover { color:var(--text); background:var(--gold-glow); }
+  .nav-item.active { color:var(--gold); background:var(--gold-glow); }
+  .nav-item.active::before { content:''; position:absolute; left:0; top:0; bottom:0; width:2px; background:var(--gold); }
+  .nav-item svg { width:14px; height:14px; flex-shrink:0; }
+  .nav-badge { margin-left:auto; background:var(--gold); color:var(--black); font-size:9px; font-weight:700; padding:2px 6px; border-radius:10px; min-width:18px; text-align:center; }
+  .nav-badge.red { background:var(--red); color:white; }
+  .nav-badge.orange { background:var(--orange); color:white; }
+
+  /* MAIN */
+  .main { flex:1; overflow-y:auto; background:var(--black); }
+  .topbar { padding:16px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; background:var(--surface); position:sticky; top:0; z-index:100; }
+  .topbar-title { font-family:var(--font-display); font-size:20px; font-weight:500; color:var(--text); letter-spacing:1px; }
+  .topbar-actions { display:flex; gap:10px; align-items:center; }
+  .page { display:none; padding:28px; }
+  .page.active { display:block; }
+
+  /* BUTTONS */
+  .btn { padding:8px 16px; border-radius:var(--radius); font-family:var(--font-body); font-size:11px; font-weight:600; letter-spacing:1.5px; text-transform:uppercase; cursor:pointer; transition:all 0.2s; border:none; }
+  .btn-gold { background:linear-gradient(135deg, var(--gold), var(--gold-light)); color:var(--black); }
+  .btn-gold:hover { opacity:0.9; transform:translateY(-1px); box-shadow:0 4px 20px rgba(201,168,76,0.3); }
+  .btn-outline { background:transparent; border:1px solid var(--border-bright); color:var(--gold); }
+  .btn-outline:hover { background:var(--gold-glow); }
+  .btn-ghost { background:transparent; border:1px solid var(--border); color:var(--text-muted); }
+  .btn-ghost:hover { border-color:var(--border-bright); color:var(--text); }
+  .btn-sm { padding:5px 10px; font-size:10px; }
+
+  /* METRICS */
+  .metrics-grid { display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-bottom:28px; }
+  .metric-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:18px; position:relative; overflow:hidden; }
+  .metric-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); opacity:0.6; }
+  .metric-label { font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--text-muted); margin-bottom:10px; }
+  .metric-value { font-family:var(--font-display); font-size:32px; font-weight:300; color:var(--gold); line-height:1; }
+  .metric-sub { font-size:10px; color:var(--text-dim); margin-top:6px; }
+
+  /* TAGS */
+  .tag { font-size:9px; letter-spacing:1.5px; text-transform:uppercase; padding:3px 8px; border-radius:2px; font-weight:600; }
+  .tag-default { background:var(--surface4); color:var(--text-muted); }
+  .tag-gold { background:rgba(201,168,76,0.15); color:var(--gold); border:1px solid rgba(201,168,76,0.3); }
+  .tag-green { background:rgba(39,174,96,0.15); color:var(--green); }
+  .tag-red { background:rgba(192,57,43,0.15); color:#E74C3C; }
+  .tag-blue { background:rgba(41,128,185,0.15); color:#5DADE2; }
+  .tag-orange { background:rgba(230,126,34,0.15); color:var(--orange); }
+  .status-dot { width:7px; height:7px; border-radius:50%; display:inline-block; margin-right:5px; }
+  .status-dot.available { background:var(--green); }
+  .status-dot.sold { background:var(--red); }
+  .status-dot.reserved { background:var(--orange); }
+
+  .gold-line { height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); margin:24px 0; opacity:0.4; }
+  .section-title { font-family:var(--font-display); font-size:18px; font-weight:500; color:var(--text); letter-spacing:1px; margin-bottom:4px; }
+  .section-subtitle { font-size:10px; color:var(--text-muted); letter-spacing:2px; text-transform:uppercase; }
+
+  /* FILTERS */
+  .filters-bar { display:flex; gap:10px; margin-bottom:20px; flex-wrap:wrap; align-items:center; }
+  .filter-select, .filter-input { background:var(--surface2); border:1px solid var(--border); color:var(--text); padding:7px 12px; border-radius:var(--radius); font-family:var(--font-body); font-size:11px; outline:none; transition:border 0.2s; }
+  .filter-select:focus, .filter-input:focus { border-color:var(--gold); }
+  .filter-input { min-width:200px; }
+  .filter-input::placeholder { color:var(--text-dim); }
+  .view-toggle { margin-left:auto; display:flex; gap:4px; }
+  .view-btn { width:30px; height:30px; background:var(--surface2); border:1px solid var(--border); color:var(--text-muted); border-radius:var(--radius); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all 0.2s; }
+  .view-btn.active, .view-btn:hover { border-color:var(--gold); color:var(--gold); background:var(--gold-glow); }
+  .view-btn svg { width:13px; height:13px; }
+
+  /* MODEL CARDS */
+  .cards-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px; }
+  .model-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-lg); overflow:hidden; transition:all 0.25s; cursor:pointer; position:relative; }
+  .model-card:hover { border-color:var(--gold-dim); transform:translateY(-2px); box-shadow:0 8px 30px rgba(0,0,0,0.5); }
+  .model-card.priority-hot { border-color:var(--gold-dim); }
+  .model-card.priority-hot::after { content:'HOT'; position:absolute; top:10px; right:10px; background:var(--gold); color:var(--black); font-size:8px; font-weight:700; letter-spacing:2px; padding:3px 7px; border-radius:2px; }
+  .card-img { width:100%; height:160px; background:var(--surface3); display:flex; align-items:center; justify-content:center; color:var(--text-dim); font-size:10px; letter-spacing:2px; overflow:hidden; }
+  .card-img img { width:100%; height:100%; object-fit:cover; }
+  .card-body { padding:14px; }
+  .card-id { font-size:9px; letter-spacing:3px; color:var(--gold-dim); margin-bottom:4px; }
+  .card-name { font-family:var(--font-display); font-size:17px; font-weight:500; color:var(--text); margin-bottom:8px; }
+  .card-meta { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .card-footer { display:flex; align-items:center; justify-content:space-between; padding-top:10px; border-top:1px solid var(--border); }
+  .card-seller { font-size:10px; color:var(--text-muted); }
+  .card-seller strong { color:var(--text); }
+  .card-days { font-size:9px; color:var(--text-dim); }
+  .card-days.warning { color:var(--orange); }
+  .card-days.alert { color:#E74C3C; }
+
+  /* LIST */
+  .list-view { display:none; }
+  .list-view.active { display:block; }
+  .list-table { width:100%; border-collapse:collapse; }
+  .list-table th { text-align:left; padding:10px 14px; font-size:9px; letter-spacing:2.5px; text-transform:uppercase; color:var(--gold-dim); border-bottom:1px solid var(--border); font-weight:600; }
+  .list-table td { padding:12px 14px; border-bottom:1px solid rgba(201,168,76,0.07); font-size:12px; color:var(--text); vertical-align:middle; }
+  .list-table tr:hover td { background:var(--gold-glow); cursor:pointer; }
+
+  /* MODAL */
+  .modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.85); z-index:1000; display:none; align-items:flex-start; justify-content:center; padding:40px 20px; overflow-y:auto; }
+  .modal-overlay.open { display:flex; }
+  .modal { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-lg); width:100%; max-width:700px; animation:modalIn 0.25s ease; }
+  @keyframes modalIn { from{opacity:0;transform:translateY(20px)} to{opacity:1;transform:translateY(0)} }
+  .modal-header { padding:22px 28px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; }
+  .modal-title { font-family:var(--font-display); font-size:20px; font-weight:500; color:var(--text); letter-spacing:1px; }
+  .modal-close { width:30px; height:30px; background:var(--surface3); border:1px solid var(--border); color:var(--text-muted); border-radius:var(--radius); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:16px; transition:all 0.2s; }
+  .modal-close:hover { border-color:var(--red); color:var(--red); }
+  .modal-body { padding:28px; }
+  .modal-footer { padding:18px 28px; border-top:1px solid var(--border); display:flex; justify-content:flex-end; gap:10px; }
+
+  /* FORM */
+  .form-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .form-group { display:flex; flex-direction:column; gap:6px; }
+  .form-group.full { grid-column:1/-1; }
+  .form-label { font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--gold-dim); font-weight:600; }
+  .form-input,.form-select,.form-textarea { background:var(--surface3); border:1px solid var(--border); color:var(--text); padding:9px 12px; border-radius:var(--radius); font-family:var(--font-body); font-size:12px; outline:none; transition:border 0.2s; width:100%; }
+  .form-input:focus,.form-select:focus,.form-textarea:focus { border-color:var(--gold); box-shadow:0 0 0 3px rgba(201,168,76,0.08); }
+  .form-textarea { resize:vertical; min-height:80px; }
+  .form-select option { background:var(--surface3); }
+  .form-divider { grid-column:1/-1; border:none; border-top:1px solid var(--border); margin:4px 0; }
+  .form-section-label { grid-column:1/-1; font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--gold); font-weight:600; margin-top:4px; }
+  .form-input[readonly] { color:var(--gold); cursor:default; }
+
+  /* PHOTO UPLOAD */
+  .photo-upload-area { grid-column:1/-1; border:2px dashed var(--border); border-radius:var(--radius-lg); padding:24px; text-align:center; cursor:pointer; transition:all 0.2s; }
+  .photo-upload-area:hover { border-color:var(--gold-dim); background:var(--gold-glow); }
+  .photo-upload-label { font-size:11px; color:var(--text-muted); letter-spacing:1px; line-height:1.8; }
+  .photo-upload-label strong { color:var(--gold); }
+  .photo-preview-wrap { grid-column:1/-1; display:none; }
+  .photo-preview-img { width:100%; max-height:200px; object-fit:cover; border-radius:var(--radius-lg); border:1px solid var(--border); display:block; }
+
+  /* LISTING PREVIEW */
+  .listing-preview { background:var(--surface3); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; font-family:monospace; font-size:12px; line-height:1.9; color:var(--text); white-space:pre-wrap; word-break:break-word; }
+  .listing-preview-label { font-family:var(--font-body); font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--gold-dim); margin-bottom:12px; font-weight:600; }
+
+  /* DETAIL */
+  .detail-grid { display:grid; grid-template-columns:210px 1fr; gap:24px; }
+  .detail-photo { width:210px; height:270px; background:var(--surface3); border-radius:var(--radius-lg); overflow:hidden; border:1px solid var(--border); display:flex; align-items:center; justify-content:center; color:var(--text-dim); font-size:10px; letter-spacing:2px; flex-shrink:0; }
+  .detail-photo img { width:100%; height:100%; object-fit:cover; }
+  .detail-id { font-size:10px; letter-spacing:3px; color:var(--gold-dim); margin-bottom:4px; }
+  .detail-name { font-family:var(--font-display); font-size:24px; font-weight:400; color:var(--text); margin-bottom:12px; }
+  .detail-tags { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+  .detail-row { display:flex; gap:8px; padding:7px 0; border-bottom:1px solid rgba(201,168,76,0.07); font-size:12px; }
+  .detail-row-label { color:var(--text-muted); min-width:130px; flex-shrink:0; }
+  .detail-row-value { color:var(--text); font-weight:500; }
+  .detail-notes { margin-top:14px; padding:12px; background:var(--surface3); border-radius:var(--radius); border:1px solid var(--border); font-size:12px; color:var(--text-muted); line-height:1.6; }
+  .detail-tabs { display:flex; border-bottom:1px solid var(--border); margin-bottom:18px; }
+  .detail-tab { padding:8px 16px; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--text-muted); cursor:pointer; border-bottom:2px solid transparent; margin-bottom:-1px; transition:all 0.2s; font-weight:500; }
+  .detail-tab.active { color:var(--gold); border-color:var(--gold); }
+
+  /* FINANCE */
+  .finance-card { background:var(--surface3); border:1px solid var(--border); border-radius:var(--radius-lg); padding:20px; }
+  .finance-card-title { font-size:9px; letter-spacing:3px; text-transform:uppercase; color:var(--gold-dim); font-weight:600; margin-bottom:14px; }
+  .finance-row { display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid rgba(201,168,76,0.07); font-size:13px; }
+  .finance-row:last-child { border-bottom:none; padding-top:12px; margin-top:4px; }
+  .finance-row.total { font-weight:700; font-size:14px; }
+  .finance-label { color:var(--text-muted); }
+  .finance-value { color:var(--text); font-weight:500; }
+  .finance-value.gold { color:var(--gold); font-weight:700; }
+
+  /* CRM */
+  .contacts-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(280px,1fr)); gap:12px; }
+  .contact-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:16px; display:flex; align-items:flex-start; gap:14px; transition:all 0.2s; }
+  .contact-card:hover { border-color:var(--gold-dim); }
+  .contact-avatar { width:42px; height:42px; border-radius:50%; background:var(--gold-glow); border:1px solid var(--border-bright); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-size:18px; color:var(--gold); flex-shrink:0; }
+  .contact-name { font-size:14px; font-weight:500; color:var(--text); margin-bottom:3px; }
+  .contact-handle { font-size:10px; color:var(--gold-dim); letter-spacing:1px; margin-bottom:6px; }
+  .contact-meta { font-size:11px; color:var(--text-muted); line-height:1.5; }
+  .seller-models { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
+  .seller-model-tag { background:var(--surface4); border:1px solid var(--border); color:var(--text-muted); font-size:10px; padding:3px 7px; border-radius:2px; letter-spacing:1px; }
+
+  /* SEARCHES */
+  .searches-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:14px; }
+  .search-card { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:18px; transition:all 0.2s; }
+  .search-card:hover { border-color:var(--gold-dim); }
+  .search-card.resolved { opacity:0.45; }
+
+  /* CATEGORIES */
+  .categories-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:10px; }
+  .category-chip { background:var(--surface2); border:1px solid var(--border); border-radius:var(--radius-lg); padding:14px 16px; display:flex; align-items:center; justify-content:space-between; transition:all 0.2s; }
+  .category-chip:hover { border-color:var(--gold-dim); }
+  .category-chip-name { font-size:13px; font-weight:500; color:var(--text); }
+  .category-chip-count { font-size:10px; color:var(--text-dim); margin-top:2px; }
+  .category-delete { width:22px; height:22px; background:transparent; border:1px solid var(--border); color:var(--text-dim); border-radius:3px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:12px; transition:all 0.2s; }
+  .category-delete:hover { border-color:var(--red); color:var(--red); }
+
+  /* ALERTS */
+  .alerts-panel { background:var(--surface2); border:1px solid rgba(230,126,34,0.3); border-radius:var(--radius-lg); overflow:hidden; }
+  .alerts-header { padding:12px 18px; background:rgba(230,126,34,0.1); border-bottom:1px solid rgba(230,126,34,0.2); display:flex; align-items:center; gap:8px; font-size:11px; font-weight:600; letter-spacing:2px; text-transform:uppercase; color:var(--orange); }
+  .alert-item { padding:12px 18px; border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .alert-item:last-child { border-bottom:none; }
+
+  /* HISTORY */
+  .history-list { display:flex; flex-direction:column; }
+  .history-item { display:flex; gap:14px; padding:12px 0; border-bottom:1px solid var(--border); font-size:12px; }
+  .history-dot { width:8px; height:8px; border-radius:50%; background:var(--gold); margin-top:3px; flex-shrink:0; }
+  .history-dot.green { background:var(--green); }
+  .history-dot.orange { background:var(--orange); }
+  .history-dot.sold { background:var(--red); }
+  .history-text { color:var(--text); }
+  .history-date { color:var(--text-dim); font-size:10px; margin-top:2px; }
+
+  /* SALES TABLE */
+  .sales-table { width:100%; border-collapse:collapse; }
+  .sales-table th { text-align:left; padding:9px 12px; font-size:9px; letter-spacing:2px; text-transform:uppercase; color:var(--gold-dim); border-bottom:1px solid var(--border); font-weight:600; }
+  .sales-table td { padding:11px 12px; border-bottom:1px solid rgba(201,168,76,0.06); font-size:12px; color:var(--text); }
+  .sales-table tbody tr:hover td { background:var(--gold-glow); cursor:pointer; }
+  .sales-table tfoot td { padding:12px 12px; font-weight:700; border-top:1px solid var(--border); }
+  .gold-val { color:var(--gold); font-weight:700; }
+
+  /* EMPTY */
+  .empty-state { text-align:center; padding:60px 20px; color:var(--text-dim); }
+  .empty-state svg { width:40px; height:40px; margin-bottom:14px; opacity:0.3; }
+  .empty-state p { font-size:12px; letter-spacing:1px; }
+
+  /* TOAST */
+  .toast { position:fixed; bottom:24px; right:24px; background:var(--surface2); border:1px solid var(--gold); border-radius:var(--radius-lg); padding:14px 20px; z-index:9999; display:none; max-width:300px; }
+  .toast.show { display:block; animation:toastIn 0.3s ease; }
+  @keyframes toastIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  .toast-title { font-size:12px; font-weight:600; color:var(--gold); margin-bottom:3px; letter-spacing:1px; }
+  .toast-msg { font-size:11px; color:var(--text-muted); }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo"><h1>OFM</h1><span>Marketplace Command</span></div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Overview</div>
+      <div class="nav-item active" onclick="navigate('dashboard',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Dashboard
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Models</div>
+      <div class="nav-item" onclick="navigate('marketplace',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>Marketplace
+        <span class="nav-badge" id="badge-marketplace">0</span>
+      </div>
+      <div class="nav-item" onclick="navigate('alerts',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>Alerts
+        <span class="nav-badge red" id="badge-alerts">0</span>
+      </div>
+      <div class="nav-item" onclick="navigate('categories',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>Categories
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">CRM</div>
+      <div class="nav-item" onclick="navigate('sellers',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Sellers
+        <span class="nav-badge" id="badge-sellers">0</span>
+      </div>
+      <div class="nav-item" onclick="navigate('buyers',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Buyers
+        <span class="nav-badge" id="badge-buyers">0</span>
+      </div>
+      <div class="nav-item" onclick="navigate('leads',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Leads
+        <span class="nav-badge orange" id="badge-leads">0</span>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Pipeline</div>
+      <div class="nav-item" onclick="navigate('searches',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>Active Searches
+        <span class="nav-badge orange" id="badge-searches">0</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page active">
+      <div class="topbar"><div class="topbar-title">Dashboard</div></div>
+      <div style="padding:28px">
+        <div class="metrics-grid">
+          <div class="metric-card"><div class="metric-label">Total Models</div><div class="metric-value" id="m-total">0</div><div class="metric-sub">in marketplace</div></div>
+          <div class="metric-card"><div class="metric-label">Available</div><div class="metric-value" id="m-available" style="color:var(--green)">0</div><div class="metric-sub">ready to sell</div></div>
+          <div class="metric-card"><div class="metric-label">Sold</div><div class="metric-value" id="m-sold" style="color:var(--gold)">0</div><div class="metric-sub">deals closed</div></div>
+          <div class="metric-card"><div class="metric-label">Total Billed</div><div class="metric-value" id="m-billed" style="color:var(--text);font-size:22px">$0</div><div class="metric-sub">final sale prices</div></div>
+          <div class="metric-card"><div class="metric-label">Market Revenue</div><div class="metric-value" id="m-commission" style="font-size:22px">$0</div><div class="metric-sub">commissions earned</div></div>
+        </div>
+        <div class="gold-line"></div>
+        <div style="margin-bottom:18px"><div class="section-title">Sales Breakdown</div><div class="section-subtitle">All closed deals</div></div>
+        <div id="sales-breakdown"></div>
+        <div class="gold-line"></div>
+        <div style="margin-bottom:18px"><div class="section-title">Recent Activity</div></div>
+        <div id="activity-feed"></div>
+      </div>
+    </div>
+
+    <!-- MARKETPLACE -->
+    <div id="page-marketplace" class="page">
+      <div class="topbar"><div class="topbar-title">Marketplace</div><div class="topbar-actions"><button class="btn btn-gold" onclick="openNewModelModal()">+ New Profile</button></div></div>
+      <div style="padding:28px">
+        <div class="filters-bar">
+          <input class="filter-input" id="search-models" placeholder="Search by name, ID, category..." oninput="renderModels()">
+          <select class="filter-select" id="filter-status" onchange="renderModels()"><option value="">All Status</option><option value="available">Available</option><option value="sold">Sold</option><option value="reserved">Reserved</option></select>
+          <select class="filter-select" id="filter-category" onchange="renderModels()"><option value="">All Categories</option></select>
+          <select class="filter-select" id="filter-priority" onchange="renderModels()"><option value="">All Priority</option><option value="hot">Hot</option><option value="normal">Normal</option></select>
+          <div class="view-toggle">
+            <button class="view-btn active" id="btn-card-view" onclick="setView('cards')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></button>
+            <button class="view-btn" id="btn-list-view" onclick="setView('list')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></button>
+          </div>
+        </div>
+        <div id="cards-view" class="cards-grid"></div>
+        <div id="list-view" class="list-view"><table class="list-table"><thead><tr><th>ID</th><th>Name</th><th>Status</th><th>Category</th><th>Seller</th><th>Priority</th><th>Days</th></tr></thead><tbody id="list-table-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- ALERTS -->
+    <div id="page-alerts" class="page"><div class="topbar"><div class="topbar-title">Alerts — Follow-up Required</div></div><div style="padding:28px" id="alerts-list"></div></div>
+
+    <!-- CATEGORIES -->
+    <div id="page-categories" class="page">
+      <div class="topbar">
+        <div class="topbar-title">Categories</div>
+        <div class="topbar-actions" style="gap:8px">
+          <input class="filter-input" id="new-cat-input" placeholder="New category name..." style="min-width:180px" onkeydown="if(event.key==='Enter')addCategory()">
+          <button class="btn btn-gold" onclick="addCategory()">+ Add</button>
+        </div>
+      </div>
+      <div style="padding:28px"><div id="categories-grid" class="categories-grid"></div></div>
+    </div>
+
+    <!-- SELLERS / BUYERS / LEADS -->
+    <div id="page-sellers" class="page"><div class="topbar"><div class="topbar-title">Sellers</div><div class="topbar-actions"><button class="btn btn-gold" onclick="openNewContactModal('seller')">+ New Seller</button></div></div><div style="padding:28px" id="sellers-list" class="contacts-grid"></div></div>
+    <div id="page-buyers" class="page"><div class="topbar"><div class="topbar-title">Buyers</div><div class="topbar-actions"><button class="btn btn-gold" onclick="openNewContactModal('buyer')">+ New Buyer</button></div></div><div style="padding:28px" id="buyers-list" class="contacts-grid"></div></div>
+    <div id="page-leads" class="page"><div class="topbar"><div class="topbar-title">Leads</div><div class="topbar-actions"><button class="btn btn-gold" onclick="openNewContactModal('lead')">+ New Lead</button></div></div><div style="padding:28px" id="leads-list" class="contacts-grid"></div></div>
+
+    <!-- SEARCHES -->
+    <div id="page-searches" class="page"><div class="topbar"><div class="topbar-title">Active Searches</div><div class="topbar-actions"><button class="btn btn-gold" onclick="openNewSearchModal()">+ New Search</button></div></div><div style="padding:28px" id="searches-list" class="searches-grid"></div></div>
+  </div>
+</div>
+
+<!-- MODAL NEW MODEL -->
+<div id="modal-new-model" class="modal-overlay">
+  <div class="modal" style="max-width:760px">
+    <div class="modal-header"><div class="modal-title" id="new-model-title">New Model Profile</div><button class="modal-close" onclick="closeModal('modal-new-model')">✕</button></div>
+    <div class="modal-body" style="max-height:72vh;overflow-y:auto">
+      <div class="form-grid">
+        <div class="form-section-label">Basic Info</div>
+        <div class="form-group"><label class="form-label">Name / Alias *</label><input class="form-input" id="f-name" placeholder="Model name" oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">Status</label><select class="form-select" id="f-status" onchange="toggleSaleFields()"><option value="available">Available</option><option value="reserved">Reserved</option><option value="sold">Sold</option></select></div>
+        <div class="form-group"><label class="form-label">Category</label><select class="form-select" id="f-category"></select></div>
+        <div class="form-group"><label class="form-label">Priority</label><select class="form-select" id="f-priority"><option value="normal">Normal</option><option value="hot">Hot</option></select></div>
+        <div class="form-group"><label class="form-label">Seller</label><select class="form-select" id="f-seller"></select></div>
+        <div class="form-group"><label class="form-label">Buyer (if sold)</label><select class="form-select" id="f-buyer"></select></div>
+
+        <div id="sale-fields" style="display:none;grid-column:1/-1">
+          <div class="form-grid" style="margin-top:0">
+            <hr class="form-divider">
+            <div class="form-section-label" style="color:var(--green)">Sale Details</div>
+            <div class="form-group"><label class="form-label">Listing Price ($)</label><input class="form-input" id="f-price-listing" type="number" min="0" placeholder="e.g. 1500" oninput="calcCommission()"></div>
+            <div class="form-group"><label class="form-label">Final Sale Price ($)</label><input class="form-input" id="f-price-final" type="number" min="0" placeholder="e.g. 1200" oninput="calcCommission()"></div>
+            <div class="form-group"><label class="form-label">Market Commission (%)</label><input class="form-input" id="f-commission" type="number" min="0" max="100" placeholder="e.g. 20" oninput="calcCommission()"></div>
+            <div class="form-group"><label class="form-label">Market Earns (auto)</label><input class="form-input" id="f-market-cut" readonly placeholder="Auto-calculated"></div>
+          </div>
+        </div>
+
+        <hr class="form-divider">
+        <div class="form-section-label">Profile Data (Listing)</div>
+        <div class="form-group"><label class="form-label">Age</label><input class="form-input" id="f-age" placeholder="e.g. 22" oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">Origin</label><input class="form-input" id="f-origin" placeholder="e.g. Colombia" oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">Smartphone</label><input class="form-input" id="f-smartphone" placeholder="e.g. iPhone 13" oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">% or Salary</label><input class="form-input" id="f-percent" placeholder="e.g. 70/30 or $500/mo" oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">Time per Day</label><input class="form-input" id="f-time" placeholder="e.g. 4h" oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">English Skills (1–10)</label><input class="form-input" id="f-english" type="number" min="1" max="10" placeholder="e.g. 7" oninput="updateListingPreview()"></div>
+        <div class="form-group full"><label class="form-label">Content</label><input class="form-input" id="f-content" placeholder="e.g. Explicit, Cosplay, Fitness..." oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">Contract Signed</label><select class="form-select" id="f-contract" onchange="updateListingPreview()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+        <div class="form-group"><label class="form-label">Working with Agency</label><select class="form-select" id="f-agency" onchange="updateListingPreview()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+        <div class="form-group"><label class="form-label">When Can She Start</label><input class="form-input" id="f-start" placeholder="e.g. Immediately" oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">Social Media Set Up</label><select class="form-select" id="f-social" onchange="updateListingPreview()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+        <div class="form-group"><label class="form-label">Comfortable with TikTok</label><select class="form-select" id="f-tiktok" onchange="updateListingPreview()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+        <div class="form-group"><label class="form-label">Countries Blocked</label><input class="form-input" id="f-blocked" placeholder="e.g. None / US, UK" oninput="updateListingPreview()"></div>
+        <div class="form-group"><label class="form-label">OF & Skrill Verified</label><select class="form-select" id="f-verified" onchange="updateListingPreview()"><option value="No">No</option><option value="Yes">Yes</option><option value="Yes (delivered verified)">Yes (delivered verified)</option></select></div>
+        <div class="form-group"><label class="form-label">Agency Fee</label><input class="form-input" id="f-fee" placeholder="e.g. $500" oninput="updateListingPreview()"></div>
+
+        <hr class="form-divider">
+        <div class="form-section-label">Internal Notes</div>
+        <div class="form-group full"><label class="form-label">Notes (not in listing)</label><textarea class="form-textarea" id="f-notes" placeholder="Internal comments..."></textarea></div>
+
+        <hr class="form-divider">
+        <div class="form-section-label">Photo</div>
+        <div class="photo-upload-area" id="upload-area" onclick="document.getElementById('f-photo-file').click()">
+          <input type="file" id="f-photo-file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="handlePhotoUpload(event)">
+          <svg style="width:24px;height:24px;color:var(--gold-dim);margin-bottom:8px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          <div class="photo-upload-label"><strong>Click to upload</strong> a JPG or PNG photo</div>
+        </div>
+        <div class="photo-preview-wrap" id="photo-preview-wrap">
+          <img id="photo-preview-img" class="photo-preview-img" src="" alt="">
+          <button class="btn btn-ghost btn-sm" style="margin-top:8px" onclick="clearPhoto(event)">Remove photo</button>
+        </div>
+        <input type="hidden" id="f-photo-data">
+      </div>
+
+      <div style="margin-top:24px">
+        <div class="listing-preview-label">Listing Preview</div>
+        <div class="listing-preview" id="listing-preview-box">Fill in the fields above to generate the listing...</div>
+        <button class="btn btn-outline btn-sm" style="margin-top:10px;width:100%" onclick="copyListing()">Copy Listing</button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <input type="hidden" id="f-editing-id">
+      <button class="btn btn-ghost" onclick="closeModal('modal-new-model')">Cancel</button>
+      <button class="btn btn-gold" onclick="saveModel()">Save Profile</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DETAIL -->
+<div id="modal-detail" class="modal-overlay">
+  <div class="modal" style="max-width:820px">
+    <div class="modal-header">
+      <div><div id="detail-id-label" class="detail-id"></div><div id="detail-name-label" class="modal-title"></div></div>
+      <div style="display:flex;gap:8px"><button class="btn btn-outline btn-sm" onclick="editCurrentModel()">Edit</button><button class="modal-close" onclick="closeModal('modal-detail')">✕</button></div>
+    </div>
+    <div class="modal-body" style="max-height:75vh;overflow-y:auto">
+      <div class="detail-tabs">
+        <div class="detail-tab active" onclick="switchDetailTab('info')">Profile</div>
+        <div class="detail-tab" onclick="switchDetailTab('listing')">Listing</div>
+        <div class="detail-tab" onclick="switchDetailTab('finance')">Financials</div>
+        <div class="detail-tab" onclick="switchDetailTab('history')">History</div>
+      </div>
+      <div id="detail-tab-info"></div>
+      <div id="detail-tab-listing" style="display:none"></div>
+      <div id="detail-tab-finance" style="display:none"></div>
+      <div id="detail-tab-history" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL NEW CONTACT -->
+<div id="modal-new-contact" class="modal-overlay">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header"><div class="modal-title" id="contact-modal-title">New Contact</div><button class="modal-close" onclick="closeModal('modal-new-contact')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Full Name *</label><input class="form-input" id="c-name" placeholder="Contact name"></div>
+        <div class="form-group full"><label class="form-label">Telegram Handle</label><input class="form-input" id="c-telegram" placeholder="@username"></div>
+        <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="c-notes" placeholder="Additional info..."></textarea></div>
+        <div class="form-group full" id="lead-profile-group" style="display:none"><label class="form-label">Profile They're Looking For</label><textarea class="form-textarea" id="c-looking" placeholder="Describe what this lead is seeking..."></textarea></div>
+        <div class="form-group full" id="seller-categories-group" style="display:none"><label class="form-label">Model Categories</label><input class="form-input" id="c-categories" placeholder="e.g. Fitness, Cosplay..."></div>
+      </div>
+    </div>
+    <div class="modal-footer"><input type="hidden" id="c-type"><button class="btn btn-ghost" onclick="closeModal('modal-new-contact')">Cancel</button><button class="btn btn-gold" onclick="saveContact()">Save</button></div>
+  </div>
+</div>
+
+<!-- MODAL NEW SEARCH -->
+<div id="modal-new-search" class="modal-overlay">
+  <div class="modal" style="max-width:500px">
+    <div class="modal-header"><div class="modal-title">New Active Search</div><button class="modal-close" onclick="closeModal('modal-new-search')">✕</button></div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label class="form-label">Title / Reference</label><input class="form-input" id="s-title" placeholder="e.g. Latina, 20-25, English 7+"></div>
+        <div class="form-group full"><label class="form-label">Buyer</label><select class="form-select" id="s-buyer"></select></div>
+        <div class="form-group full"><label class="form-label">Requirements</label><textarea class="form-textarea" id="s-requirements" placeholder="Detailed requirements from the buyer..."></textarea></div>
+        <div class="form-group full"><label class="form-label">Status</label><select class="form-select" id="s-status"><option value="active">Active</option><option value="resolved">Resolved</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer"><input type="hidden" id="s-editing-id"><button class="btn btn-ghost" onclick="closeModal('modal-new-search')">Cancel</button><button class="btn btn-gold" onclick="saveSearch()">Save</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><div class="toast-title" id="toast-title"></div><div class="toast-msg" id="toast-msg"></div></div>
+
+<script>
+const S = { models:[], contacts:[], searches:[], categories:[], nextId:1, currentView:'cards', detailId:null };
+
+// UTILS
+const genId = () => '#' + String(S.nextId++).padStart(5,'0');
+const daysSince = d => Math.floor((Date.now()-new Date(d))/86400000);
+const fmtDate = d => new Date(d).toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'});
+const fmtMoney = n => '$' + Number(n||0).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0});
+const $ = id => document.getElementById(id);
+const val = id => $(id)?.value||'';
+
+function showToast(title,msg){ $('toast-title').textContent=title; $('toast-msg').textContent=msg; const t=$('toast'); t.classList.add('show'); setTimeout(()=>t.classList.remove('show'),3000); }
+function closeModal(id){ $(id).classList.remove('open'); }
+function openModal(id){ $(id).classList.add('open'); }
+
+// NAV
+function navigate(page,el){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  $('page-'+page).classList.add('active');
+  if(el) el.classList.add('active');
+  ({dashboard:renderDashboard,marketplace:renderModels,alerts:renderAlerts,categories:renderCategories,
+    sellers:()=>renderContacts('seller'),buyers:()=>renderContacts('buyer'),leads:()=>renderContacts('lead'),searches:renderSearches})[page]?.();
+  updateBadges();
+}
+
+// CATEGORIES
+function addCategory(){
+  const input=$('new-cat-input'), name=input.value.trim();
+  if(!name) return;
+  if(S.categories.includes(name)){ showToast('Exists','Category already exists.'); return; }
+  S.categories.push(name); input.value='';
+  renderCategories(); populateCategorySelects(); showToast('Added',`"${name}" created.`);
+}
+function deleteCategory(name){
+  if(!confirm(`Delete category "${name}"?`)) return;
+  S.categories=S.categories.filter(c=>c!==name);
+  renderCategories(); populateCategorySelects();
+}
+function renderCategories(){
+  const g=$('categories-grid'); if(!g) return;
+  if(!S.categories.length){ g.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg><p>No categories yet. Create one above.</p></div>`; return; }
+  g.innerHTML=S.categories.map(c=>{
+    const count=S.models.filter(m=>m.category===c).length;
+    return `<div class="category-chip"><div><div class="category-chip-name">${c}</div><div class="category-chip-count">${count} model${count!==1?'s':''}</div></div><button class="category-delete" onclick="deleteCategory('${c.replace(/'/g,"\\'")}')">✕</button></div>`;
+  }).join('');
+}
+function populateCategorySelects(){
+  ['f-category','filter-category'].forEach(id=>{
+    const el=$(id); if(!el) return;
+    const cur=el.value;
+    el.innerHTML=id==='filter-category'?'<option value="">All Categories</option>':'<option value="">— Select —</option>';
+    S.categories.forEach(c=>el.innerHTML+=`<option value="${c}"${cur===c?' selected':''}>${c}</option>`);
+  });
+}
+
+// PHOTO
+function handlePhotoUpload(e){
+  const file=e.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    $('f-photo-data').value=ev.target.result;
+    $('photo-preview-img').src=ev.target.result;
+    $('photo-preview-wrap').style.display='block';
+    $('upload-area').style.display='none';
+  };
+  reader.readAsDataURL(file);
+}
+function clearPhoto(e){
+  if(e) e.stopPropagation();
+  $('f-photo-data').value=''; $('f-photo-file').value='';
+  $('photo-preview-wrap').style.display='none';
+  $('upload-area').style.display='block';
+}
+
+// COMMISSION
+function calcCommission(){
+  const final=parseFloat(val('f-price-final'))||0;
+  const pct=parseFloat(val('f-commission'))||0;
+  const cut=(final*pct/100);
+  $('f-market-cut').value=cut>0?fmtMoney(cut):'';
+}
+function toggleSaleFields(){
+  $('sale-fields').style.display=val('f-status')==='sold'?'block':'none';
+}
+
+// LISTING PREVIEW
+function updateListingPreview(){
+  const name=val('f-name');
+  const listing=`${name?name.toUpperCase()+'\n':''}
+🌴 Age: ${val('f-age')||'—'}
+🌴 Origin: ${val('f-origin')||'—'}
+🌴 Smartphone: ${val('f-smartphone')||'—'}
+🌴 % or salary: ${val('f-percent')||'—'}
+🌴 Time per day: ${val('f-time')||'—'}
+🌴 English skills (1–10): ${val('f-english')||'—'}
+🌴 Content: ${val('f-content')||'—'}
+🌴 Contract signed: ${val('f-contract')||'No'}
+🌴 Working with an agency currently: ${val('f-agency')||'No'}
+🌴 When can she start: ${val('f-start')||'—'}
+🌴 Social media set up: ${val('f-social')||'No'}
+🌴 Comfortable with TikTok: ${val('f-tiktok')||'No'}
+🌴 Any countries blocked?: ${val('f-blocked')||'—'}
+🌴 OF and Skrill verified: ${val('f-verified')||'No'}
+
+💵 Agency Fee: ${val('f-fee')||'—'}`.trim();
+  $('listing-preview-box').textContent=listing;
+}
+function copyListing(){ navigator.clipboard.writeText($('listing-preview-box').textContent).then(()=>showToast('Copied','Listing copied.')); }
+
+// MODELS
+function openNewModelModal(){
+  $('new-model-title').textContent='New Model Profile';
+  $('f-editing-id').value='';
+  ['f-name','f-age','f-origin','f-smartphone','f-percent','f-time','f-english','f-content',
+   'f-start','f-blocked','f-fee','f-notes','f-price-listing','f-price-final','f-commission','f-market-cut'].forEach(id=>{ const el=$(id); if(el) el.value=''; });
+  ['f-contract','f-agency','f-social','f-tiktok'].forEach(id=>$(id).value='No');
+  $('f-status').value='available'; $('f-priority').value='normal'; $('f-verified').value='No';
+  $('sale-fields').style.display='none';
+  clearPhoto();
+  populateCategorySelects(); populateSellerBuyerSelects();
+  updateListingPreview(); openModal('modal-new-model');
+}
+function populateSellerBuyerSelects(){
+  const ss=$('f-seller'); ss.innerHTML='<option value="">— Select Seller —</option>';
+  S.contacts.filter(c=>c.type==='seller').forEach(s=>ss.innerHTML+=`<option value="${s.id}">${s.name}${s.telegram?' ('+s.telegram+')':''}</option>`);
+  const sb=$('f-buyer'); sb.innerHTML='<option value="">— None —</option>';
+  S.contacts.filter(c=>c.type==='buyer').forEach(b=>sb.innerHTML+=`<option value="${b.id}">${b.name}</option>`);
+}
+function saveModel(){
+  const name=val('f-name').trim();
+  if(!name){ alert('Name is required.'); return; }
+  const editId=val('f-editing-id');
+  const priceListing=parseFloat(val('f-price-listing'))||null;
+  const priceFinal=parseFloat(val('f-price-final'))||null;
+  const commission=parseFloat(val('f-commission'))||null;
+  const marketCut=(priceFinal&&commission)?(priceFinal*commission/100):null;
+  const data={ name, status:val('f-status'), category:val('f-category'), priority:val('f-priority'),
+    sellerId:val('f-seller'), buyerId:val('f-buyer'), age:val('f-age'), origin:val('f-origin'),
+    smartphone:val('f-smartphone'), percent:val('f-percent'), time:val('f-time'), english:val('f-english'),
+    content:val('f-content'), contract:val('f-contract'), agency:val('f-agency'), start:val('f-start'),
+    social:val('f-social'), tiktok:val('f-tiktok'), blocked:val('f-blocked'), verified:val('f-verified'),
+    fee:val('f-fee'), notes:val('f-notes'), photoData:val('f-photo-data')||null,
+    priceListing, priceFinal, commission, marketCut };
+  if(editId){
+    const idx=S.models.findIndex(m=>m.id===editId);
+    if(idx>-1){
+      const old=S.models[idx]; const hist=[...(old.history||[])];
+      if(old.status!==data.status) hist.push({text:`Status: ${old.status} → ${data.status}`,date:new Date().toISOString(),type:data.status==='sold'?'sold':'green'});
+      S.models[idx]={...old,...data,history:hist};
+      showToast('Updated',`${name} updated.`);
+    }
+  } else {
+    S.models.push({id:genId(),...data,createdAt:new Date().toISOString(),history:[{text:'Profile created',date:new Date().toISOString(),type:''}]});
+    showToast('Created',`Profile added: ${name}`);
+  }
+  closeModal('modal-new-model'); renderModels(); renderDashboard(); updateBadges();
+}
+function renderModels(){
+  const search=(val('search-models')||'').toLowerCase();
+  const fS=val('filter-status'), fC=val('filter-category'), fP=val('filter-priority');
+  const models=S.models.filter(m=>
+    (!search||m.name.toLowerCase().includes(search)||m.id.toLowerCase().includes(search)||(m.category||'').toLowerCase().includes(search))
+    &&(!fS||m.status===fS)&&(!fC||m.category===fC)&&(!fP||m.priority===fP));
+  const sc={available:'green',sold:'red',reserved:'orange'};
+  const g=$('cards-view');
+  g.innerHTML=!models.length?`<div class="empty-state" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><p>No models found.</p></div>`:
+    models.map(m=>{
+      const d=daysSince(m.createdAt),dc=d>30?'alert':d>14?'warning':'';
+      const seller=S.contacts.find(c=>c.id===m.sellerId);
+      return `<div class="model-card ${m.priority==='hot'?'priority-hot':''}" onclick="openDetail('${m.id}')">
+        <div class="card-img">${m.photoData?`<img src="${m.photoData}" alt="">`:'NO PHOTO'}</div>
+        <div class="card-body">
+          <div class="card-id">${m.id}</div><div class="card-name">${m.name}</div>
+          <div class="card-meta">
+            <span class="tag tag-${sc[m.status]||'default'}"><span class="status-dot ${m.status}"></span>${m.status}</span>
+            ${m.category?`<span class="tag tag-default">${m.category}</span>`:''}
+            ${m.origin?`<span class="tag tag-blue">${m.origin}</span>`:''}
+          </div>
+          <div class="card-footer"><div class="card-seller">Seller: <strong>${seller?seller.name:'—'}</strong></div><div class="card-days ${dc}">${d}d</div></div>
+        </div></div>`;
+    }).join('');
+  $('list-table-body').innerHTML=models.map(m=>{
+    const d=daysSince(m.createdAt),dc=d>30?'alert':d>14?'warning':'';
+    const seller=S.contacts.find(c=>c.id===m.sellerId);
+    return `<tr onclick="openDetail('${m.id}')"><td style="color:var(--gold-dim);font-size:10px;letter-spacing:2px">${m.id}</td><td>${m.name}</td><td><span class="tag tag-${sc[m.status]||'default'}">${m.status}</span></td><td>${m.category||'—'}</td><td>${seller?seller.name:'—'}</td><td>${m.priority==='hot'?'<span class="tag tag-gold">HOT</span>':'Normal'}</td><td class="card-days ${dc}">${d}d</td></tr>`;
+  }).join('');
+}
+function setView(type){
+  S.currentView=type;
+  $('cards-view').style.display=type==='cards'?'grid':'none';
+  $('list-view').classList.toggle('active',type==='list');
+  $('btn-card-view').classList.toggle('active',type==='cards');
+  $('btn-list-view').classList.toggle('active',type==='list');
+}
+
+// DETAIL
+function openDetail(id){
+  const m=S.models.find(x=>x.id===id); if(!m) return;
+  S.detailId=id;
+  $('detail-id-label').textContent=m.id; $('detail-name-label').textContent=m.name;
+  renderDetailInfo(m); renderDetailListing(m); renderDetailFinance(m); renderDetailHistory(m);
+  switchDetailTab('info'); openModal('modal-detail');
+}
+function renderDetailInfo(m){
+  const seller=S.contacts.find(c=>c.id===m.sellerId);
+  const buyer=S.contacts.find(c=>c.id===m.buyerId);
+  const sc={available:'green',sold:'red',reserved:'orange'};
+  $('detail-tab-info').innerHTML=`<div class="detail-grid">
+    <div class="detail-photo">${m.photoData?`<img src="${m.photoData}" alt="">`:'NO PHOTO'}</div>
+    <div>
+      <div class="detail-tags">
+        <span class="tag tag-${sc[m.status]||'default'}">${m.status}</span>
+        ${m.category?`<span class="tag tag-default">${m.category}</span>`:''}
+        ${m.priority==='hot'?'<span class="tag tag-gold">HOT</span>':''}
+      </div>
+      ${[['Age',m.age],['Origin',m.origin],['Smartphone',m.smartphone],['% / Salary',m.percent],['Time per Day',m.time],['English (1–10)',m.english],['Content',m.content],['Contract',m.contract],['Agency',m.agency],['Can Start',m.start],['Countries Blocked',m.blocked],['OF/Skrill Verified',m.verified],['Seller',seller?`${seller.name}${seller.telegram?' · '+seller.telegram:''}`:null],['Buyer',buyer?buyer.name:null],['Listed',`${fmtDate(m.createdAt)} (${daysSince(m.createdAt)}d ago)`],['Agency Fee',m.fee]].filter(r=>r[1]).map(r=>`<div class="detail-row"><span class="detail-row-label">${r[0]}</span><span class="detail-row-value">${r[1]}</span></div>`).join('')}
+      ${m.notes?`<div class="detail-notes"><strong style="color:var(--gold-dim);font-size:9px;letter-spacing:2px;text-transform:uppercase">Internal Notes</strong><br><br>${m.notes}</div>`:''}
+    </div>
+  </div>`;
+}
+function renderDetailListing(m){
+  const txt=`${m.name.toUpperCase()}\n\n🌴 Age: ${m.age||'—'}\n🌴 Origin: ${m.origin||'—'}\n🌴 Smartphone: ${m.smartphone||'—'}\n🌴 % or salary: ${m.percent||'—'}\n🌴 Time per day: ${m.time||'—'}\n🌴 English skills (1–10): ${m.english||'—'}\n🌴 Content: ${m.content||'—'}\n🌴 Contract signed: ${m.contract||'—'}\n🌴 Working with an agency currently: ${m.agency||'—'}\n🌴 When can she start: ${m.start||'—'}\n🌴 Social media set up: ${m.social||'—'}\n🌴 Comfortable with TikTok: ${m.tiktok||'—'}\n🌴 Any countries blocked?: ${m.blocked||'—'}\n🌴 OF and Skrill verified: ${m.verified||'—'}\n\n💵 Agency Fee: ${m.fee||'—'}`;
+  $('detail-tab-listing').innerHTML=`<div class="listing-preview-label">Ready to share</div><div class="listing-preview">${txt}</div><button class="btn btn-outline btn-sm" style="margin-top:12px;width:100%" onclick="copyDetailListing()">Copy Listing</button>`;
+}
+function copyDetailListing(){ navigator.clipboard.writeText(document.querySelector('#detail-tab-listing .listing-preview').textContent).then(()=>showToast('Copied','Listing copied.')); }
+function renderDetailFinance(m){
+  if(m.status!=='sold'||!m.priceFinal){
+    $('detail-tab-finance').innerHTML=`<div class="empty-state"><p>No financial data. Mark model as sold and fill in sale details.</p></div>`; return;
+  }
+  const sellerReceives=(m.priceFinal||0)-(m.marketCut||0);
+  $('detail-tab-finance').innerHTML=`<div class="finance-card">
+    <div class="finance-card-title">Sale Breakdown</div>
+    <div class="finance-row"><span class="finance-label">Listing Price</span><span class="finance-value">${fmtMoney(m.priceListing)}</span></div>
+    <div class="finance-row"><span class="finance-label">Final Sale Price</span><span class="finance-value">${fmtMoney(m.priceFinal)}</span></div>
+    <div class="finance-row"><span class="finance-label">Commission Rate</span><span class="finance-value">${m.commission||0}%</span></div>
+    <div class="finance-row total"><span class="finance-label">Market Earns</span><span class="finance-value gold">${fmtMoney(m.marketCut)}</span></div>
+    <div class="finance-row"><span class="finance-label">Seller Receives</span><span class="finance-value">${fmtMoney(sellerReceives)}</span></div>
+  </div>`;
+}
+function renderDetailHistory(m){
+  const h=m.history||[];
+  const dc={''.'',green:'green',orange:'orange',sold:'sold'};
+  $('detail-tab-history').innerHTML=h.length?`<div class="history-list">${h.slice().reverse().map(e=>`<div class="history-item"><div class="history-dot ${dc[e.type]||''}"></div><div><div class="history-text">${e.text}</div><div class="history-date">${fmtDate(e.date)}</div></div></div>`).join('')}</div>`:'<div class="empty-state"><p>No history yet.</p></div>';
+}
+function switchDetailTab(tab){
+  const tabs=['info','listing','finance','history'];
+  document.querySelectorAll('.detail-tab').forEach((t,i)=>t.classList.toggle('active',tabs[i]===tab));
+  tabs.forEach(t=>{ const el=$('detail-tab-'+t); if(el) el.style.display=t===tab?'block':'none'; });
+}
+function editCurrentModel(){
+  const m=S.models.find(x=>x.id===S.detailId); if(!m) return;
+  closeModal('modal-detail');
+  $('new-model-title').textContent=`Edit — ${m.id}`;
+  $('f-editing-id').value=m.id;
+  populateCategorySelects(); populateSellerBuyerSelects();
+  const map={name:'f-name',age:'f-age',origin:'f-origin',smartphone:'f-smartphone',percent:'f-percent',time:'f-time',english:'f-english',content:'f-content',start:'f-start',blocked:'f-blocked',fee:'f-fee',notes:'f-notes',status:'f-status',category:'f-category',priority:'f-priority',sellerId:'f-seller',buyerId:'f-buyer',contract:'f-contract',agency:'f-agency',social:'f-social',tiktok:'f-tiktok',verified:'f-verified',priceListing:'f-price-listing',priceFinal:'f-price-final',commission:'f-commission'};
+  Object.entries(map).forEach(([f,id])=>{ const el=$(id); if(el) el.value=m[f]||''; });
+  calcCommission(); toggleSaleFields();
+  if(m.photoData){ $('f-photo-data').value=m.photoData; $('photo-preview-img').src=m.photoData; $('photo-preview-wrap').style.display='block'; $('upload-area').style.display='none'; } else clearPhoto();
+  updateListingPreview(); openModal('modal-new-model');
+}
+
+// ALERTS
+function renderAlerts(){
+  const alerts=S.models.filter(m=>m.status==='available'&&daysSince(m.createdAt)>=30);
+  const c=$('alerts-list');
+  if(!alerts.length){ c.innerHTML=`<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="20 6 9 17 4 12"/></svg><p>No alerts. All models are moving well.</p></div>`; return; }
+  c.innerHTML=`<div class="alerts-panel"><div class="alerts-header"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:14px;height:14px"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>${alerts.length} model${alerts.length>1?'s':''} without movement — follow up with sellers</div>
+  ${alerts.map(m=>{
+    const d=daysSince(m.createdAt),seller=S.contacts.find(c=>c.id===m.sellerId);
+    return `<div class="alert-item"><div style="flex:1"><div style="font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px">${m.id} — ${m.name}</div><div style="font-size:10px;color:var(--text-muted)">Seller: ${seller?seller.name+' · '+(seller.telegram||'no handle'):'No seller assigned'} · Listed ${fmtDate(m.createdAt)}</div></div><span class="tag tag-red">${d}d listed</span><button class="btn btn-outline btn-sm" onclick="openDetail('${m.id}')">View</button></div>`;
+  }).join('')}</div>`;
+}
+
+// CONTACTS
+function openNewContactModal(type){
+  $('c-type').value=type;
+  $('contact-modal-title').textContent=type==='seller'?'New Seller':type==='buyer'?'New Buyer':'New Lead';
+  ['c-name','c-telegram','c-notes','c-looking','c-categories'].forEach(id=>$(id).value='');
+  $('lead-profile-group').style.display=type==='lead'?'block':'none';
+  $('seller-categories-group').style.display=type==='seller'?'block':'none';
+  openModal('modal-new-contact');
+}
+function saveContact(){
+  const name=$('c-name').value.trim(); if(!name){ alert('Name required.'); return; }
+  S.contacts.push({id:'c'+Date.now(),type:$('c-type').value,name,telegram:$('c-telegram').value.trim(),notes:$('c-notes').value.trim(),lookingFor:$('c-looking').value.trim(),categories:$('c-categories').value.trim(),createdAt:new Date().toISOString()});
+  const type=$('c-type').value; closeModal('modal-new-contact'); showToast('Saved',`${name} added.`);
+  renderContacts(type); updateBadges(); populateSellerBuyerSelects(); populateBuyerSearchSelect();
+}
+function renderContacts(type){
+  const list=S.contacts.filter(c=>c.type===type);
+  const id=type==='seller'?'sellers-list':type==='buyer'?'buyers-list':'leads-list';
+  const c=$(id); if(!c) return;
+  if(!list.length){ c.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/></svg><p>No ${type}s yet.</p></div>`; return; }
+  c.innerHTML=list.map(ct=>{
+    const initials=ct.name.split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase();
+    const models=type==='seller'?S.models.filter(m=>m.sellerId===ct.id):[];
+    return `<div class="contact-card"><div class="contact-avatar">${initials}</div><div class="contact-info"><div class="contact-name">${ct.name}</div><div class="contact-handle">${ct.telegram||'No Telegram'}</div>${ct.notes?`<div class="contact-meta">${ct.notes}</div>`:''} ${ct.lookingFor?`<div class="contact-meta" style="margin-top:4px;color:var(--gold-dim)">Looking for: ${ct.lookingFor}</div>`:''} ${ct.categories?`<div class="contact-meta" style="margin-top:4px">Categories: ${ct.categories}</div>`:''} ${models.length?`<div class="seller-models">${models.map(m=>`<span class="seller-model-tag">${m.id}</span>`).join('')}</div>`:''}</div></div>`;
+  }).join('');
+}
+
+// SEARCHES
+function openNewSearchModal(){
+  ['s-title','s-requirements'].forEach(id=>$(id).value='');
+  $('s-editing-id').value=''; $('s-status').value='active';
+  populateBuyerSearchSelect(); openModal('modal-new-search');
+}
+function populateBuyerSearchSelect(){
+  const sel=$('s-buyer'); sel.innerHTML='<option value="">— Select Buyer —</option>';
+  S.contacts.filter(c=>c.type==='buyer').forEach(b=>sel.innerHTML+=`<option value="${b.id}">${b.name}</option>`);
+}
+function saveSearch(){
+  const title=$('s-title').value.trim(); if(!title){ alert('Title required.'); return; }
+  const editId=$('s-editing-id').value;
+  const data={title,buyerId:$('s-buyer').value,requirements:$('s-requirements').value.trim(),status:$('s-status').value};
+  if(editId){ const idx=S.searches.findIndex(s=>s.id===editId); if(idx>-1) S.searches[idx]={...S.searches[idx],...data}; }
+  else S.searches.push({id:'s'+Date.now(),...data,createdAt:new Date().toISOString()});
+  closeModal('modal-new-search'); showToast('Saved','Search saved.'); renderSearches(); updateBadges();
+}
+function renderSearches(){
+  const c=$('searches-list');
+  if(!S.searches.length){ c.innerHTML=`<div class="empty-state" style="grid-column:1/-1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><p>No active searches.</p></div>`; return; }
+  c.innerHTML=S.searches.map(s=>{
+    const buyer=S.contacts.find(c=>c.id===s.buyerId);
+    return `<div class="search-card ${s.status==='resolved'?'resolved':''}">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px"><div><div style="font-family:var(--font-display);font-size:16px;font-weight:500;color:var(--text)">${s.title}</div><div style="font-size:10px;color:var(--gold-dim);margin-top:2px">${buyer?buyer.name:'No buyer assigned'}</div></div><span class="tag ${s.status==='active'?'tag-gold':'tag-default'}">${s.status}</span></div>
+      ${s.requirements?`<div style="font-size:12px;color:var(--text-muted);line-height:1.6;margin-bottom:12px">${s.requirements}</div>`:''}
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border)"><div style="font-size:10px;color:var(--text-dim)">${fmtDate(s.createdAt)}</div>${s.status==='active'?`<button class="btn btn-outline btn-sm" onclick="resolveSearch('${s.id}')">Mark Resolved</button>`:''}</div>
+    </div>`;
+  }).join('');
+}
+function resolveSearch(id){ const s=S.searches.find(x=>x.id===id); if(s){ s.status='resolved'; renderSearches(); updateBadges(); showToast('Resolved','Search marked as resolved.'); } }
+
+// DASHBOARD
+function renderDashboard(){
+  const total=S.models.length;
+  const available=S.models.filter(m=>m.status==='available').length;
+  const soldModels=S.models.filter(m=>m.status==='sold');
+  const totalBilled=soldModels.reduce((s,m)=>s+(m.priceFinal||0),0);
+  const totalCommission=soldModels.reduce((s,m)=>s+(m.marketCut||0),0);
+  $('m-total').textContent=total; $('m-available').textContent=available;
+  $('m-sold').textContent=soldModels.length;
+  $('m-billed').textContent=fmtMoney(totalBilled);
+  $('m-commission').textContent=fmtMoney(totalCommission);
+  const sb=$('sales-breakdown');
+  if(!soldModels.length){ sb.innerHTML=`<div class="empty-state" style="padding:30px 0"><p>No sales yet.</p></div>`; }
+  else {
+    sb.innerHTML=`<table class="sales-table"><thead><tr><th>ID</th><th>Model</th><th>Listing Price</th><th>Final Price</th><th>Commission %</th><th>Market Earns</th><th>Seller Receives</th></tr></thead><tbody>
+    ${soldModels.map(m=>{
+      const seller=S.contacts.find(c=>c.id===m.sellerId);
+      const sr=(m.priceFinal||0)-(m.marketCut||0);
+      return `<tr onclick="openDetail('${m.id}')"><td style="color:var(--gold-dim);font-size:10px;letter-spacing:2px">${m.id}</td><td>${m.name}${seller?`<br><span style="font-size:10px;color:var(--text-muted)">${seller.name}</span>`:''}</td><td>${m.priceListing?fmtMoney(m.priceListing):'—'}</td><td>${m.priceFinal?fmtMoney(m.priceFinal):'—'}</td><td>${m.commission?m.commission+'%':'—'}</td><td class="gold-val">${m.marketCut?fmtMoney(m.marketCut):'—'}</td><td>${m.priceFinal?fmtMoney(sr):'—'}</td></tr>`;
+    }).join('')}
+    </tbody><tfoot><tr><td colspan="3" style="text-align:right;color:var(--text-muted);font-size:10px;letter-spacing:2px;text-transform:uppercase">Totals</td><td style="font-weight:700">${fmtMoney(totalBilled)}</td><td></td><td class="gold-val">${fmtMoney(totalCommission)}</td><td style="font-weight:700">${fmtMoney(totalBilled-totalCommission)}</td></tr></tfoot></table>`;
+  }
+  const events=[];
+  S.models.forEach(m=>(m.history||[]).forEach(h=>events.push({...h,mn:m.name,mi:m.id})));
+  events.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const dc={''.'',green:'green',orange:'orange',sold:'sold'};
+  $('activity-feed').innerHTML=events.slice(0,8).length?`<div class="history-list">${events.slice(0,8).map(h=>`<div class="history-item"><div class="history-dot ${dc[h.type]||''}"></div><div><div class="history-text"><strong>${h.mi} — ${h.mn}</strong>: ${h.text}</div><div class="history-date">${fmtDate(h.date)}</div></div></div>`).join('')}</div>`:'<div class="empty-state"><p>No activity yet.</p></div>';
+}
+
+// BADGES
+function updateBadges(){
+  $('badge-marketplace').textContent=S.models.length;
+  $('badge-alerts').textContent=S.models.filter(m=>m.status==='available'&&daysSince(m.createdAt)>=30).length;
+  $('badge-sellers').textContent=S.contacts.filter(c=>c.type==='seller').length;
+  $('badge-buyers').textContent=S.contacts.filter(c=>c.type==='buyer').length;
+  $('badge-leads').textContent=S.contacts.filter(c=>c.type==='lead').length;
+  $('badge-searches').textContent=S.searches.filter(s=>s.status==='active').length;
+}
+
+updateBadges(); renderDashboard();
+</script>
+</body>
+</html>
